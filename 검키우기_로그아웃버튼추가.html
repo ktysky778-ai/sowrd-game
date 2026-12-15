@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검키우기</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(150deg,#1b2436,#10131c 65%);color:#f3f5fb;font-family:system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:22px 20px 40px}
+#logoutButton{position:fixed;top:14px;right:14px;z-index:30;padding:9px 13px;font-size:14px;background:#512c38;border:1px solid #8b5362;border-radius:12px;color:white}
+h1{text-align:center;font-size:38px}
+.subtitle{text-align:center;color:#aeb8ca;margin-bottom:30px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.stat,.sword-card,.ai-card,.info-card{border:1px solid #3b455b;background:#1b2231;border-radius:22px;padding:20px}
+.stat span{display:block;color:#aeb8ca}
+.stat strong{font-size:clamp(20px,4vw,30px);color:#f4ce72;overflow-wrap:anywhere}
+.sword-card{text-align:center;padding:28px 18px;margin-bottom:16px}
+.sword-icon{font-size:76px}
+.sword-name{font-size:clamp(25px,5vw,34px);font-weight:800;margin:8px}
+.muted{color:#aeb8ca}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+button{border:1px solid #414b61;border-radius:16px;padding:15px 9px;background:#272e42;color:white;font-size:17px;font-weight:750;cursor:pointer}
+button.red{background:#512c38}
+button.gold{background:#705826}
+button:disabled{opacity:.4;cursor:not-allowed}
+.notice,.ai-card{margin-top:18px;padding:16px}
+.attendance-info{text-align:center;margin:14px}
+.hidden{display:none!important}
+#subpanel{margin-top:18px}
+#chatBox{margin:18px 0;padding:16px;border:1px solid #3b455b;background:#1b2231;border-radius:20px}
+#chatMessages,#eventMessages{height:220px;overflow-y:auto;background:#111827;border:1px solid #39445a;border-radius:12px;padding:10px;margin:12px 0}
+.chat-line{padding:7px 4px;border-bottom:1px solid #293449;overflow-wrap:anywhere}
+.chat-line:last-child{border-bottom:0}
+.chat-name{color:#f4ce72;font-weight:800;margin-right:7px}
+.event-line{padding:9px;margin:6px 0;background:#29243a;border-left:3px solid #b78cff;border-radius:7px;overflow-wrap:anywhere}
+.event-line strong{color:#d6b7ff;display:block;margin-bottom:4px}
+#eventAdmin{margin-top:12px;padding-top:12px;border-top:1px solid #414b61}
+.chat-time{font-size:11px;color:#8f9bb0;margin-left:7px}
+.chat-compose{display:flex;gap:8px}
+.chat-compose input{min-width:0;flex:1;padding:12px;border-radius:12px;border:1px solid #59647c;background:#111827;color:white;font-size:15px}
+.chat-compose button{padding:10px 14px;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border-bottom:1px solid #3b455b}
+.row button{padding:9px 12px;font-size:14px}
+#modal,#brokenModal,#sellConfirmModal,#gameMessageModal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.dialog{background:#1d2535;border:1px solid #59647c;border-radius:22px;padding:22px;width:min(520px,100%);text-align:center}
+.dialog button{font-size:15px;padding:13px}
+.detail{background:#141b29;border:1px solid #39445a;border-radius:14px;padding:13px;margin:10px 0;text-align:left}
+.detail b{color:#f4ce72}
+.small{font-size:13px;color:#aeb8ca}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.card-actions button{flex:1;min-width:90px}
+@media(max-width:420px){main{padding:16px 12px 30px}.buttons{gap:9px}button{font-size:15px;padding:13px 7px}}
+</style>
+</head>
+<body>
+<button id="logoutButton" type="button">로그아웃</button>
+<main>
+<h1>⚔️ 검키우기</h1>
+<p class="subtitle">나만의 검을 모으고 키워 보자</p>
+
+<div class="stats">
+  <div class="stat"><span>현재 보유 자금</span><strong id="money">0G</strong></div>
+  <div class="stat"><span>강화비용</span><strong id="cost">0G</strong></div>
+</div>
+
+<section class="sword-card">
+  <div class="sword-icon">🗡️</div>
+  <div class="sword-name" id="currentSword">낡고 쓰레기인 검</div>
+  <p class="muted">현재 선택한 검</p>
+  <div id="currentDetails"></div>
+</section>
+
+<div class="buttons">
+  <button class="red" id="stop">그만하기</button>
+  <button class="gold" id="upgrade">강화하기</button>
+  <button id="storeCurrent">보관하기</button>
+  <button id="sell">판매하기</button>
+  <button id="storage">보관함 보기</button>
+  <button id="market">블랙마켓</button>
+  <button id="codex">검 도감</button>
+  <button id="titles">칭호</button>
+  <button id="synthesis">합성</button>
+  <button id="events">이벤트</button>
+  <button id="alerts">알림</button>
+  <button id="ranking" class="gold">🏆 전체 랭킹</button>
+  <button id="changeNickname">닉네임 변경</button>
+  <button id="accountButton" class="gold">🔐 계정 관리</button>
+</div>
+
+<div class="notice">매일 출석하고 G를 받아 보세요!<br>첫날 50G, 이후 하루마다 50G씩 증가해요.</div>
+<div class="attendance-info" id="attendanceInfo"></div>
+<button id="attendance" class="gold">📅 출석하기</button>
+
+<section id="chatBox">
+  <h2>💬 실시간 채팅</h2>
+  <p class="small" id="chatStatus">온라인 채팅 연결 중...</p>
+  <div id="chatMessages" aria-live="polite"><p class="small">채팅을 불러오는 중...</p></div>
+  <div class="chat-compose">
+    <input id="chatInput" maxlength="200" placeholder="메시지를 입력해 줘 (최대 200자)" autocomplete="off">
+    <button id="sendChat" class="gold">전송</button>
+  </div>
+  <p class="small">다른 사람도 볼 수 있는 공개 채팅이야. 개인정보는 보내지 마!</p>
+</section>
+
+<section id="eventBox" class="ai-card" style="border:1px solid #735b91;border-radius:20px;background:#211d2b">
+  <h2>📢 운영자 이벤트 공지</h2>
+  <p class="small" id="eventStatus">이벤트 공지 연결 중...</p>
+  <div class="detail" id="eventStateView">이벤트 상태 불러오는 중...</div>
+  <div id="eventMessages" aria-live="polite"><p class="small">공지를 불러오는 중...</p></div>
+  <div id="eventAdmin" class="hidden">
+    <p class="small">운영자 전용: 이벤트 시작·종료와 공지를 관리할 수 있어.</p>
+    <div class="detail">
+      <label for="eventType">이벤트 종류</label>
+      <select id="eventType">
+        <option value="none">이벤트 종료</option>
+        <option value="double">2배 이벤트 (보상 ×2)</option>
+        <option value="half">날씨 이벤트 (보상 ÷2)</option>
+        <option value="limited">한정 이벤트 (배율 변화 없음)</option>
+      </select>
+      <input id="eventMessage" maxlength="200" placeholder="이벤트 설명 (최대 200자)">
+      <button id="saveEventState" class="gold">이벤트 적용</button>
+    </div>
+    <div class="chat-compose"><input id="eventInput" maxlength="200" placeholder="이벤트 공지 입력 (최대 200자)"><button id="sendEvent" class="gold">공지 등록</button></div>
+    <div class="detail" id="moderationAdmin">
+      <b>🚫 유저 정지 관리</b>
+      <input id="banNickname" maxlength="16" placeholder="정지할 유저 닉네임">
+      <input id="banReason" maxlength="200" placeholder="정지 사유">
+      <select id="banDuration"><option value="permanent">영구 정지</option><option value="1">1일 정지</option><option value="7">7일 정지</option><option value="30">30일 정지</option></select>
+      <button id="banUser" class="red">유저 정지</button>
+      <input id="unbanNickname" maxlength="16" placeholder="정지 해제할 유저 닉네임">
+      <button id="unbanUser">정지 해제</button>
+      <p class="small" id="moderationStatus">운영자 전용 정지 관리</p>
+    </div>
+  </div>
+</section>
+
+<section class="ai-card">
+  <h2>🤖 AI 운영 시스템</h2>
+  <p>AI는 문의 응대와 오류 확인을 돕는 운영 보조 시스템입니다.</p>
+</section>
+
+<section id="subpanel" class="hidden">
+  <div class="row"><b id="subTitle"></b><button id="close">닫기</button></div>
+  <div id="subContent"></div>
+</section>
+</main>
+
+<div id="modal" class="hidden">
+  <div class="dialog">
+    <h2>블랙마켓</h2><p>이봐, 뭐 좀 사고 싶어?</p>
+    <div class="buttons">
+      <button id="buyGuard">박살 방지권 70G</button>
+      <button id="steal">검 1개 훔치기 100G</button>
+      <button id="loan">대출하기</button>
+      <button id="leave">나가기</button>
+    </div>
+  </div>
+</div>
+
+<div id="brokenModal" class="hidden">
+  <div class="dialog">
+    <h2>검이 부서졌다!</h2>
+    <p>강화에 실패해 검이 파괴됐어.</p>
+    <button id="closeBreak" class="gold">확인</button>
+  </div>
+</div>
+
+<div id="sellConfirmModal" class="hidden">
+  <div class="dialog">
+    <h2>검 판매</h2>
+    <p id="sellConfirmText"></p>
+    <div class="card-actions">
+      <button id="confirmSell" class="gold">판매하기</button>
+      <button id="cancelSell">취소</button>
+    </div>
+  </div>
+</div>
+
+<div id="gameMessageModal" class="hidden">
+  <div class="dialog">
+    <h2 id="gameMessageTitle">알림</h2>
+    <p id="gameMessageText"></p>
+    <button id="closeGameMessage" class="gold">확인</button>
+  </div>
+</div>
+
+<div id="nicknameModal" class="hidden" style="position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:18px;z-index:20">
+  <div class="dialog">
+    <h2 id="nicknameTitle">닉네임 등록</h2>
+    <p id="nicknameDescription">랭킹에 사용할 닉네임을 입력해야 게임을 시작할 수 있어.</p>
+    <input id="nicknameInput" maxlength="16" autocomplete="nickname" placeholder="닉네임 (최대 16자)" style="width:100%;padding:14px;border-radius:12px;border:1px solid #59647c;background:#111827;color:white;font-size:17px">
+    <p class="small" id="nicknameError"></p>
+    <button id="saveNickname" class="gold">등록하고 시작하기</button>
+  </div>
+</div>
+
+<div id="accountModal" class="hidden" style="position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:18px;z-index:25">
+  <div class="dialog">
+    <h2>🔐 계정 관리</h2>
+    <p class="small">계정을 등록하면 다른 기기에서도 같은 계정으로 로그인할 수 있어. 게임 저장 데이터는 현재 브라우저에 저장돼.</p>
+    <div class="detail">
+      <h3>새 계정 등록</h3>
+      <input id="registerUsername" maxlength="16" autocomplete="username" placeholder="아이디 (3~16자)" style="width:100%;padding:12px;margin:5px 0;border-radius:10px;background:#111827;color:white;border:1px solid #59647c">
+      <input id="registerEmail" type="email" autocomplete="email" placeholder="이메일 주소" style="width:100%;padding:12px;margin:5px 0;border-radius:10px;background:#111827;color:white;border:1px solid #59647c">
+      <button id="startRegistration" class="gold">이메일 인증 시작</button>
+      <p class="small">이메일 인증 링크를 누른 뒤 게임으로 돌아와 비밀번호를 설정해야 등록이 완료돼.</p>
+      <div id="finishRegistration" class="hidden">
+        <input id="registerPassword" type="password" minlength="8" autocomplete="new-password" placeholder="비밀번호 (8자 이상)" style="width:100%;padding:12px;margin:5px 0;border-radius:10px;background:#111827;color:white;border:1px solid #59647c">
+        <button id="finishRegistrationButton" class="gold">비밀번호 설정하고 완료</button>
+      </div>
+    </div>
+    <div class="detail">
+      <h3>기존 계정 로그인</h3>
+      <input id="loginUsername" maxlength="16" autocomplete="username" placeholder="아이디" style="width:100%;padding:12px;margin:5px 0;border-radius:10px;background:#111827;color:white;border:1px solid #59647c">
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;padding:12px;margin:5px 0;border-radius:10px;background:#111827;color:white;border:1px solid #59647c">
+      <button id="loginWithUsername" class="gold">아이디로 로그인</button>
+    </div>
+    <p id="accountStatus" class="small" aria-live="polite"></p>
+    <button id="closeAccountModal">닫기</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const DEFAULT_SWORD='낡고 쓰레기인 검';
+// Supabase 공용 랭킹 연결
+const SUPABASE_URL='https://lxnaytmstdbnkakzwrii.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_xwEQU4dVFfJMjFNBdF5cEQ_JnWa_-R_';
+// 운영자 계정 UUID를 여기에 입력하면 이벤트 공지 작성란이 표시돼. SQL 정책에도 같은 UUID를 설정해야 해.
+const OPERATOR_USER_ID='38638115-0461-4e56-a591-868cf23617cb';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let rankingUser=null;
+let pendingAccountUsername=localStorage.getItem('sword_pending_username')||'';
+let playerNickname=localStorage.getItem('sword_player_nickname')||'';
+let rankingBusy=false;
+let chatChannel=null;
+let eventChannel=null;
+let eventStateChannel=null;
+let activeBan=null;
+let currentEvent={id:1,event_type:'none',message:'',updated_at:null};
+let lastChatSentAt=0;
+let lastEventSentAt=0;
+const seenEventIds=new Set();
+const seenChatIds=new Set();
+
+// 매일 오전 00:30부터 00:40까지 10분 동안만 2배 이벤트가 적용된다.
+function isMoneyEventActive(date=new Date()){return date.getHours()===0 && date.getMinutes()>=30 && date.getMinutes()<40;}
+function moneyEventMultiplier(){
+  // 운영자 이벤트가 켜져 있으면 수동 이벤트를 적용하고, 아니면 기존 자동 2배 이벤트를 적용한다.
+  if(currentEvent.event_type==='double')return 2;
+  if(currentEvent.event_type==='half')return 0.5;
+  if(currentEvent.event_type==='limited')return 1;
+  return isMoneyEventActive()?2:1;
+}
+function currentEventLabel(){
+  if(currentEvent.event_type==='double')return '🎉 운영자 2배 이벤트';
+  if(currentEvent.event_type==='half')return '🌦️ 날씨 이벤트 (보상 ½배)';
+  if(currentEvent.event_type==='limited')return '👑 한정 이벤트';
+  return isMoneyEventActive()?'🎉 자동 2배 이벤트':'진행 중인 이벤트 없음';
+}
+const $=id=>document.getElementById(id);
+const swordInfo={
+ '낡고 쓰레기인 검':{cost:0,tmi:'낡고 쓰레기인 검이다.'},
+ '광개토대왕 검':{cost:0,tmi:'감사합니다'},
+ '떠돌이 장검':{cost:0,tmi:'떠돌던 거대한 검이다'},
+ '떠돌이 검':{cost:0,tmi:'떠돌던 작은 단검이다'},
+ '이순신 검':{cost:0,material:{name:'검',qty:1},tmi:'멋집니다'},
+ '검':{cost:0,material:{name:'광개토대왕 검',qty:1},tmi:'왜 광개토대왕의 검이 필요할까?'},
+ '광개토대왕 명검':{cost:0,tmi:'전성기 시절, 한반도 북부 지역을 차지했다'},
+ '지옥 참마도':{cost:0,tmi:'ARROR 404'},
+ '후라이팬':{cost:100000000000,material:{name:'광선검',qty:2},tmi:'계란후라이를 만든 냄새가 난다...'},
+ '윈드스턴':{cost:100000000,tmi:'바람의 검이다'},
+ '식칼':{cost:1000,tmi:'요리할때 쓰는검, 슬쩍했지'},
+ '장난감 검':{cost:20000,tmi:'초딩이 가지고 놀던 검, 뺏어왔나?'},
+ '광선검':{cost:1000000,tmi:'먼 미래의 검이다'},
+ '펜싱 칼':{cost:17000,tmi:'현재 경기 중 사용된다'},
+ '주먹도끼':{cost:20,tmi:'구석기 시대에는 만능 도끼였다'},
+ '돌칼':{cost:80,tmi:'신석기 시대에는 검에 해당 됐다'},
+ '짭 광개토대왕 명검':{cost:1500,tmi:'짭퉁인 것 같다'},
+ 'AK-47':{cost:1000000000000000000,tmi:'강화할 수 없는 검이다'},
+ '파이어소드':{cost:null,tmi:''},
+ '시리우스 검':{cost:null,tmi:''},
+ '윈터소드':{cost:null,tmi:''},
+ '문소드':{cost:null,tmi:''},
+ '스프링소드':{cost:null,tmi:''},
+ '폴소드':{cost:null,tmi:''},
+ '오텀소드':{cost:null,tmi:''},
+ '서머소드':{cost:null,tmi:''},
+ '⚔️':{cost:null,tmi:''},
+ '건블레이드':{cost:null,tmi:'총에다 칼까지?!'}
+};
+const swords=Object.keys(swordInfo);
+const excludedRandom=['AK-47','광개토대왕 명검','지옥 참마도','건블레이드','시리우스 검','윈터소드','파이어소드','문소드','스프링소드','폴소드','오텀소드','서머소드','⚔️'];
+const noUpgradeSwords=new Set(['AK-47','광개토대왕 명검','지옥 참마도','건블레이드','파이어소드','시리우스 검','윈터소드','문소드','스프링소드','폴소드','오텀소드','서머소드','⚔️']);
+function load(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v===null?fallback:v}catch{return fallback}}
+let money=Number(localStorage.getItem('sword_money')||0);
+let streak=Number(localStorage.getItem('sword_streak')||0);
+let lastAttendance=localStorage.getItem('sword_last_attendance')||'';
+let sword=localStorage.getItem('sword_current')||DEFAULT_SWORD;
+let inventory=load('sword_inventory',[]);
+let unlocked=new Set(load('sword_unlocked',[DEFAULT_SWORD]));
+let notices=load('sword_notices',[]);
+let guard=Number(localStorage.getItem('sword_guard')||0);
+const swordTitles={
+ '시리우스 검':'별의 밤',
+ '윈터소드':'겨울의 혹독한 추위',
+ '파이어소드':'일렁이는 불꽃',
+ '문소드':'밤의 별',
+ '스프링소드':'따뜻함의 꽃',
+ '폴소드':'가을의 날',
+ '오텀소드':'가을의 날',
+ '서머소드':'꿈의 그리던 빛',
+ '⚔️':'⚔️'
+};
+let unlockedTitles=new Set(load('sword_titles_unlocked',[]));
+let equippedTitle=localStorage.getItem('sword_title_equipped')||'';
+let upgradeAttempts=Number(localStorage.getItem('sword_upgrade_attempts')||0);
+let upgradeSuccesses=Number(localStorage.getItem('sword_upgrade_successes')||0);
+let upgradeFailures=Number(localStorage.getItem('sword_upgrade_failures')||Math.max(0,upgradeAttempts-upgradeSuccesses));
+let failStreak=Number(localStorage.getItem('sword_fail_streak')||0);
+let successStreak=Number(localStorage.getItem('sword_success_streak')||0);
+const extraTitles=['검린이','검 수집가','강화의 달인','전설의 검사','AK-47 소유자','검의 지배자','와장창','부수기 장인','운이 없는 사람','강화성공','대장장이','운을 타고난 사람','단련의 손','실망의 총탄'];
+function awardTitle(title){
+ if(title&&!unlockedTitles.has(title)){
+  unlockedTitles.add(title);
+  notices.push('새 칭호 획득! '+title);
+  localStorage.setItem('sword_titles_unlocked',JSON.stringify([...unlockedTitles]));
+ }
+}
+function awardTitleForSword(name){
+ awardTitle(swordTitles[name]);
+ if(name==='AK-47')awardTitle('AK-47 소유자');
+ if(unlocked.size>=10)awardTitle('검 수집가');
+ if(unlocked.size>=swords.length)awardTitle('검의 지배자');
+}
+awardTitle('검린이');
+function saveTitles(){
+ localStorage.setItem('sword_titles_unlocked',JSON.stringify([...unlockedTitles]));
+ localStorage.setItem('sword_title_equipped',equippedTitle);
+}
+
+
+function localDateKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
+function persist(){
+ localStorage.setItem('sword_money',String(money));
+ localStorage.setItem('sword_current',sword);
+ localStorage.setItem('sword_inventory',JSON.stringify(inventory));
+ localStorage.setItem('sword_unlocked',JSON.stringify([...unlocked]));
+ localStorage.setItem('sword_notices',JSON.stringify(notices));
+ localStorage.setItem('sword_guard',String(guard));
+ localStorage.setItem('sword_upgrade_attempts',String(upgradeAttempts));
+ localStorage.setItem('sword_upgrade_successes',String(upgradeSuccesses));
+ localStorage.setItem('sword_upgrade_failures',String(upgradeFailures));
+ localStorage.setItem('sword_fail_streak',String(failStreak));
+ localStorage.setItem('sword_success_streak',String(successStreak));
+ saveTitles();
+}
+function showNicknameModal(change=false){
+ $('nicknameTitle').textContent=change?'닉네임 변경':'닉네임 등록';
+ $('nicknameDescription').textContent=change?'새 닉네임을 입력해 줘.':'랭킹에 사용할 닉네임을 입력해야 게임을 시작할 수 있어.';
+ $('nicknameInput').value=playerNickname;
+ $('nicknameError').textContent='';
+ $('saveNickname').textContent=change?'변경하기':'등록하고 시작하기';
+ $('nicknameModal').classList.remove('hidden');
+ $('nicknameInput').focus();
+}
+function openAccountModal(){
+  $('accountStatus').textContent='';
+  const pending=localStorage.getItem('sword_pending_username')||'';
+  pendingAccountUsername=pending;
+  $('registerUsername').value=pending;
+  $('finishRegistration').classList.add('hidden');
+  supabaseClient.auth.getUser().then(({data})=>{
+    const user=data?.user;
+    if(pending && user && !user.is_anonymous && user.email_confirmed_at){
+      $('finishRegistration').classList.remove('hidden');
+      $('accountStatus').textContent='이메일 인증 완료! 이제 비밀번호를 설정해 줘.';
+    }else if(pending){
+      $('accountStatus').textContent='이메일 인증 메일을 확인하고 인증 링크를 눌러 줘. 인증 후 이곳에서 비밀번호를 설정하면 돼.';
+   }
+  });
+  $('accountModal').classList.remove('hidden');
+}
+$('accountButton').onclick=openAccountModal;
+$('closeAccountModal').onclick=()=>$('accountModal').classList.add('hidden');
+
+// 로그아웃: Supabase 로그인 세션만 종료하고 게임 저장 데이터(localStorage)는 유지한다.
+$('logoutButton').onclick=async()=>{
+  if(!confirm('로그아웃할까? 게임 저장 데이터는 이 브라우저에 남아 있어.'))return;
+  $('logoutButton').disabled=true;
+  try{
+    if(chatChannel)await supabaseClient.removeChannel(chatChannel);
+    if(eventChannel)await supabaseClient.removeChannel(eventChannel);
+    if(eventStateChannel)await supabaseClient.removeChannel(eventStateChannel);
+    const {error}=await supabaseClient.auth.signOut();
+    if(error)throw error;
+    rankingUser=null;
+    $('accountModal').classList.remove('hidden');
+    $('accountStatus').textContent='로그아웃했어. 다른 계정으로 로그인하거나 새 계정을 등록해 줘.';
+    $('loginUsername').focus();
+  }catch(error){
+    console.error('로그아웃 오류:',error);
+    alert('로그아웃하지 못했어: '+(error.message||'오류'));
+  }finally{$('logoutButton').disabled=false;}
+};
+
+$('startRegistration').onclick=async()=>{
+  const username=$('registerUsername').value.trim().toLowerCase();
+  const email=$('registerEmail').value.trim();
+  if(!/^[가-힣a-z0-9_]{3,16}$/.test(username)){
+    $('accountStatus').textContent='아이디는 한글, 영어, 숫자, _를 사용해 3~16자로 입력해 줘.';return;
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    $('accountStatus').textContent='올바른 이메일 주소를 입력해 줘.';return;
+  }
+  $('startRegistration').disabled=true;
+  try{
+    const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+    if(userError)throw userError;
+    if(!user || !user.is_anonymous){throw new Error('새 계정 등록은 현재 익명 게임 계정에서만 진행할 수 있어.');}
+    const {error:usernameError}=await supabaseClient.from('player_usernames').upsert({user_id:user.id,username},{onConflict:'user_id'});
+    if(usernameError)throw usernameError;
+    const {error}=await supabaseClient.auth.updateUser({email},{emailRedirectTo:window.location.href});
+    if(error)throw error;
+    localStorage.setItem('sword_pending_username',username);
+    pendingAccountUsername=username;
+    $('accountStatus').textContent='인증 메일을 보냈어! 이메일을 확인하고 인증 링크를 눌러 줘. 인증 후 이 창에서 비밀번호를 설정하면 완료야.';
+  }catch(error){
+    console.error('계정 등록 오류:',error);
+    $('accountStatus').textContent='등록을 시작하지 못했어: '+(error.message||'오류');
+  }finally{$('startRegistration').disabled=false;}
+};
+
+$('finishRegistrationButton').onclick=async()=>{
+  const password=$('registerPassword').value;
+  if(password.length<8){$('accountStatus').textContent='비밀번호는 8자 이상이어야 해.';return;}
+  $('finishRegistrationButton').disabled=true;
+  try{
+    const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+    if(userError)throw userError;
+    if(!user || user.is_anonymous || !user.email_confirmed_at)throw new Error('이메일 인증을 먼저 완료해 줘.');
+    const {error}=await supabaseClient.auth.updateUser({password});
+    if(error)throw error;
+    const {error:refreshError}=await supabaseClient.auth.refreshSession();
+    if(refreshError)throw refreshError;
+    localStorage.removeItem('sword_pending_username');
+    pendingAccountUsername='';
+    $('registerPassword').value='';
+    $('accountStatus').textContent='계정 등록 완료! 기존 게임 계정과 강화 기록을 그대로 사용해.';
+  }catch(error){
+    console.error('비밀번호 설정 오류:',error);
+    $('accountStatus').textContent='완료하지 못했어: '+(error.message||'오류');
+  }finally{$('finishRegistrationButton').disabled=false;}
+};
+
+$('loginWithUsername').onclick=async()=>{
+  const username=$('loginUsername').value.trim().toLowerCase();
+  const password=$('loginPassword').value;
+  if(!username||!password){$('accountStatus').textContent='아이디와 비밀번호를 입력해 줘.';return;}
+  $('loginWithUsername').disabled=true;
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('username-login',{body:{username,password}});
+    if(error)throw error;
+    if(!data?.session?.access_token||!data?.session?.refresh_token)throw new Error('로그인 응답이 올바르지 않아.');
+    const {error:setError}=await supabaseClient.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+    if(setError)throw setError;
+    localStorage.removeItem('sword_pending_username');
+    window.location.reload();
+  }catch(error){
+    console.error('아이디 로그인 오류:',error);
+    $('accountStatus').textContent='로그인 실패: 아이디 또는 비밀번호를 확인해 줘. ('+(error.message||'오류')+')';
+  }finally{$('loginWithUsername').disabled=false;}
+};
+
+async function initRanking(){
+ try{
+  const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(session?.user) rankingUser=session.user;
+  else{
+   const {data,error}=await supabaseClient.auth.signInAnonymously();
+   if(error)throw error;
+   rankingUser=data.user;
+  }
+  if(pendingAccountUsername && rankingUser && !rankingUser.is_anonymous && rankingUser.email_confirmed_at){
+    $('registerUsername').value=pendingAccountUsername;
+    $('finishRegistration').classList.remove('hidden');
+    $('accountStatus').textContent='이메일 인증이 완료됐어. 계정 관리에서 비밀번호를 설정해 줘.';
+  }
+   await checkMyBan();
+  const {data:row,error}=await supabaseClient.from('player_rankings').select('nickname,upgrade_successes').eq('user_id',rankingUser.id).maybeSingle();
+  if(error)throw error;
+  if(row?.nickname){
+   playerNickname=row.nickname;
+   localStorage.setItem('sword_player_nickname',playerNickname);
+   await syncRanking();
+   await initChat();
+   await initEventNotices();
+   await loadEventState();
+  }else if(playerNickname){
+   await syncRanking();
+   await initChat();
+   await initEventNotices();
+   await loadEventState();
+  }else{
+   showNicknameModal(false);
+  }
+ }catch(error){
+  console.error('랭킹 연결 오류:',error);
+  $('nicknameError').textContent='서버 연결 실패: '+(error.message||'잠시 후 다시 시도해 줘');
+  showNicknameModal(false);
+ }
+}
+async function syncRanking(){
+ if(!rankingUser||!playerNickname||rankingBusy)return;
+ rankingBusy=true;
+ try{
+  const {error}=await supabaseClient.from('player_rankings').upsert({
+   user_id:rankingUser.id,
+   nickname:playerNickname,
+   upgrade_successes:upgradeSuccesses,
+   updated_at:new Date().toISOString()
+  },{onConflict:'user_id'});
+  if(error)throw error;
+ }catch(error){
+  console.error('랭킹 저장 오류:',error);
+  alert('랭킹 저장에 실패했어: '+error.message);
+ }finally{rankingBusy=false;}
+}
+function appendChatMessage(item){
+ if(!item||seenChatIds.has(item.id))return;
+ seenChatIds.add(item.id);
+ const box=$('chatMessages');
+ const empty=box.querySelector('.small');
+ if(empty && box.children.length===1 && empty.textContent.includes('불러오는')) box.innerHTML='';
+ const line=document.createElement('div');
+ line.className='chat-line';
+ const name=document.createElement('span');name.className='chat-name';name.textContent=item.nickname||'익명';
+ const message=document.createElement('span');message.textContent=item.message||'';
+ const time=document.createElement('span');time.className='chat-time';
+ time.textContent=item.created_at?new Date(item.created_at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
+ line.append(name,message,time);box.appendChild(line);
+ while(box.children.length>100)box.removeChild(box.firstChild);
+ box.scrollTop=box.scrollHeight;
+}
+async function initChat(){
+ if(!rankingUser||!playerNickname)return;
+ $('chatStatus').textContent='채팅 서버 연결 중...';
+ try{
+  const {data,error}=await supabaseClient.from('game_chat_messages').select('id,nickname,message,created_at').order('created_at',{ascending:false}).limit(50);
+  if(error)throw error;
+  $('chatMessages').innerHTML='';
+  (data||[]).reverse().forEach(appendChatMessage);
+  if(chatChannel)await supabaseClient.removeChannel(chatChannel);
+  chatChannel=supabaseClient.channel('game-chat-room')
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'game_chat_messages'},payload=>appendChatMessage(payload.new))
+   .subscribe(status=>{$('chatStatus').textContent=status==='SUBSCRIBED'?'🟢 온라인 채팅 연결됨':'채팅 연결 상태: '+status;});
+ }catch(error){
+  console.error('채팅 불러오기 오류:',error);
+  $('chatStatus').textContent='채팅을 불러오지 못했어: '+(error.message||'오류');
+ }
+}
+function appendEventMessage(item){
+ if(!item||seenEventIds.has(item.id))return;
+ seenEventIds.add(item.id);
+ const box=$('eventMessages');
+ const loading=box.querySelector('.small');
+ if(loading&&box.children.length===1&&loading.textContent.includes('불러오는'))box.innerHTML='';
+ const line=document.createElement('div');line.className='event-line';
+ const heading=document.createElement('strong');heading.textContent='📢 운영자 공지 · '+(item.created_at?new Date(item.created_at).toLocaleString('ko-KR'):'');
+ const message=document.createElement('span');message.textContent=item.message||'';
+ line.append(heading,message);box.appendChild(line);
+ while(box.children.length>50)box.removeChild(box.firstChild);
+ box.scrollTop=box.scrollHeight;
+}
+function renderEventState(){
+ const type=currentEvent.event_type||'none';
+ const multiplier=moneyEventMultiplier();
+ const label=currentEventLabel();
+ const detail=$('eventStateView');
+ if(detail){
+  detail.textContent=label+(currentEvent.message?' · '+currentEvent.message:'')+' · 보상 배율 x'+multiplier;
+ }
+ if($('eventType')&&rankingUser?.id===OPERATOR_USER_ID){
+  $('eventType').value=type;
+  $('eventMessage').value=currentEvent.message||'';
+ }
+}
+function applyEventState(row){
+ if(!row)return;
+ currentEvent={id:1,event_type:row.event_type||'none',message:row.message||'',updated_at:row.updated_at||null};
+ renderEventState();
+ render();
+}
+async function loadEventState(){
+ try{
+  const {data,error}=await supabaseClient.from('game_event_state').select('id,event_type,message,updated_at').eq('id',1).maybeSingle();
+  if(error)throw error;
+  if(data)applyEventState(data);else renderEventState();
+  if(eventStateChannel)await supabaseClient.removeChannel(eventStateChannel);
+  eventStateChannel=supabaseClient.channel('game-event-state')
+   .on('postgres_changes',{event:'*',schema:'public',table:'game_event_state',filter:'id=eq.1'},payload=>applyEventState(payload.new))
+   .subscribe();
+ }catch(error){
+  console.error('이벤트 상태 불러오기 오류:',error);
+  if($('eventStatus'))$('eventStatus').textContent='이벤트 상태 연결 실패: '+(error.message||'오류');
+ }
+}
+async function saveEventState(){
+ if(!rankingUser||rankingUser.id!==OPERATOR_USER_ID){alert('운영자만 이벤트를 변경할 수 있어.');return;}
+ const event_type=$('eventType').value;
+ const message=$('eventMessage').value.trim();
+ if(message.length>200)return alert('이벤트 설명은 200자까지 입력할 수 있어.');
+ $('saveEventState').disabled=true;
+ try{
+  const {data,error}=await supabaseClient.from('game_event_state').upsert({
+   id:1,event_type,message,updated_at:new Date().toISOString(),updated_by:rankingUser.id
+  },{onConflict:'id'}).select('id,event_type,message,updated_at').single();
+  if(error)throw error;
+  applyEventState(data);
+  alert(event_type==='none'?'이벤트를 종료했어!':'이벤트를 적용했어!');
+ }catch(error){
+  console.error('이벤트 적용 오류:',error);
+  alert('이벤트 적용 실패: '+(error.message||'오류')+'\nSupabase에 이벤트 상태 테이블과 정책을 먼저 만들어 줘.');
+ }finally{$('saveEventState').disabled=false;}
+}
+$('saveEventState').onclick=saveEventState;
+
+function applyBanLock(){
+ const locked=!!activeBan && rankingUser?.id!==OPERATOR_USER_ID;
+ const ids=['upgrade','storeCurrent','sell','storage','market','codex','titles','synthesis','attendance','sendChat','chatInput','changeNickname'];
+ ids.forEach(id=>{const el=$(id);if(el){el.disabled=locked;el.title=locked?'계정이 정지된 상태야.':'';}});
+ if(locked){
+  $('chatStatus').textContent='🚫 계정 정지 상태';
+  $('eventStateView').textContent='🚫 계정이 정지되었어. 사유: '+(activeBan.reason||'사유 미입력')+' / '+(activeBan.expires_at?'해제 예정: '+new Date(activeBan.expires_at).toLocaleString('ko-KR'):'영구 정지');
+  $('upgrade').textContent='정지됨';
+ }else if($('upgrade').textContent==='정지됨'){$('upgrade').textContent='강화하기';}
+}
+async function checkMyBan(){
+ if(!rankingUser)return;
+ const {data,error}=await supabaseClient.from('player_suspensions').select('reason,expires_at').eq('user_id',rankingUser.id).maybeSingle();
+ if(error)throw error;
+ if(data && (!data.expires_at || new Date(data.expires_at)>new Date())) activeBan=data;
+ else activeBan=null;
+ applyBanLock();
+}
+async function findPlayerByNickname(nickname){
+ const {data,error}=await supabaseClient.from('player_rankings').select('user_id,nickname').eq('nickname',nickname).maybeSingle();
+ if(error)throw error;
+ return data;
+}
+async function suspendPlayer(){
+ if(rankingUser?.id!==OPERATOR_USER_ID)return alert('운영자만 사용할 수 있어.');
+ const nickname=$('banNickname').value.trim(),reason=$('banReason').value.trim(),duration=$('banDuration').value;
+ if(!nickname)return alert('정지할 닉네임을 입력해 줘.');
+ if(!reason)return alert('정지 사유를 입력해 줘.');
+ try{
+  const target=await findPlayerByNickname(nickname);if(!target)return alert('해당 닉네임의 유저를 찾을 수 없어.');
+  if(target.user_id===OPERATOR_USER_ID)return alert('운영자 계정은 정지할 수 없어.');
+  const expires_at=duration==='permanent'?null:new Date(Date.now()+Number(duration)*86400000).toISOString();
+  const {error}=await supabaseClient.from('player_suspensions').upsert({user_id:target.user_id,nickname:target.nickname,reason,expires_at,created_by:rankingUser.id},{onConflict:'user_id'});
+  if(error)throw error;
+  $('moderationStatus').textContent=nickname+' 정지 완료';$('banNickname').value='';
+ }catch(error){alert('정지 실패: '+(error.message||'오류')+'\n정지 테이블 SQL을 먼저 실행했는지 확인해 줘.');}
+}
+async function unsuspendPlayer(){
+ if(rankingUser?.id!==OPERATOR_USER_ID)return alert('운영자만 사용할 수 있어.');
+ const nickname=$('unbanNickname').value.trim();if(!nickname)return alert('정지 해제할 닉네임을 입력해 줘.');
+ try{
+  const target=await findPlayerByNickname(nickname);if(!target)return alert('해당 닉네임의 유저를 찾을 수 없어.');
+  const {error}=await supabaseClient.from('player_suspensions').delete().eq('user_id',target.user_id);
+  if(error)throw error;$('moderationStatus').textContent=nickname+' 정지 해제 완료';$('unbanNickname').value='';
+ }catch(error){alert('정지 해제 실패: '+(error.message||'오류'));}
+}
+$('banUser').onclick=suspendPlayer;$('unbanUser').onclick=unsuspendPlayer;
+
+async function initEventNotices(){
+ if(!rankingUser||!playerNickname)return;
+ $('eventAdmin').classList.toggle('hidden',rankingUser.id!==OPERATOR_USER_ID);
+ $('eventStatus').textContent='이벤트 공지 연결 중...';
+ try{
+  const {data,error}=await supabaseClient.from('game_event_messages').select('id,message,created_at').order('created_at',{ascending:false}).limit(30);
+  if(error)throw error;
+  $('eventMessages').innerHTML='';
+  if(!data||!data.length)$('eventMessages').innerHTML='<p class="small">등록된 이벤트 공지가 없어.</p>';
+  (data||[]).reverse().forEach(appendEventMessage);
+  if(eventChannel)await supabaseClient.removeChannel(eventChannel);
+  eventChannel=supabaseClient.channel('game-event-notices')
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'game_event_messages'},payload=>appendEventMessage(payload.new))
+   .subscribe(status=>{$('eventStatus').textContent=status==='SUBSCRIBED'?'🟢 이벤트 공지 연결됨':'공지 연결 상태: '+status;});
+ }catch(error){console.error('이벤트 공지 오류:',error);$('eventStatus').textContent='공지 연결 실패: '+(error.message||'오류');}
+}
+async function sendEventNotice(){
+ if(!rankingUser||rankingUser.id!==OPERATOR_USER_ID){alert('운영자만 이벤트 공지를 등록할 수 있어.');return;}
+ const input=$('eventInput');const message=input.value.trim();
+ if(!message)return;
+ if(message.length>200){alert('공지는 200자까지 입력할 수 있어.');return;}
+ if(Date.now()-lastEventSentAt<3000){alert('공지 등록은 3초에 한 번씩 할 수 있어.');return;}
+ lastEventSentAt=Date.now();$('sendEvent').disabled=true;
+ try{
+  const {error}=await supabaseClient.from('game_event_messages').insert({user_id:rankingUser.id,nickname:playerNickname,message});
+  if(error)throw error;input.value='';
+ }catch(error){console.error('공지 등록 오류:',error);alert('공지 등록 실패: '+(error.message||'오류'));}
+ finally{$('sendEvent').disabled=false;input.focus();}
+}
+$('sendEvent').onclick=sendEventNotice;
+$('eventInput').addEventListener('keydown',event=>{if(event.key==='Enter')sendEventNotice();});
+
+async function sendChatMessage(){
+ if(activeBan && rankingUser?.id!==OPERATOR_USER_ID)return alert('계정이 정지되어 채팅할 수 없어.');
+ if(!rankingUser||!playerNickname){alert('먼저 닉네임 등록을 완료해 줘.');return;}
+ const input=$('chatInput');
+ const message=input.value.trim();
+ if(!message)return;
+ if(message.length>200){alert('메시지는 200자까지 보낼 수 있어.');return;}
+ if(Date.now()-lastChatSentAt<2000){alert('메시지는 2초에 한 번씩 보낼 수 있어.');return;}
+ lastChatSentAt=Date.now();$('sendChat').disabled=true;
+ try{
+  const {error}=await supabaseClient.from('game_chat_messages').insert({user_id:rankingUser.id,nickname:playerNickname,message});
+  if(error)throw error;
+  input.value='';
+ }catch(error){
+  console.error('채팅 전송 오류:',error);
+  alert('채팅 전송에 실패했어: '+(error.message||'오류'));
+ }finally{$('sendChat').disabled=false;input.focus();}
+}
+$('sendChat').onclick=sendChatMessage;
+$('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter')sendChatMessage();});
+
+async function openRanking(){
+ panel('전체 랭킹','<p>랭킹 불러오는 중...</p>');
+ try{
+  const {data,error}=await supabaseClient.from('player_rankings').select('nickname,upgrade_successes').order('upgrade_successes',{ascending:false}).limit(100);
+  if(error)throw error;
+  const html=data.length?data.map((item,index)=>{const rankTitle=index===0?'강화의 신':index<5?'강화 기계':index<10?'골드맨':'';return `<div class="row"><b>${index+1}위 ${escapeRankingText(item.nickname)}${rankTitle?' <span class=\"small\">('+rankTitle+')</span>':''}</b><span>${Number(item.upgrade_successes).toLocaleString('ko-KR')}회</span></div>`;}).join(''):'<p>아직 등록된 랭킹이 없어.</p>';
+  $('subContent').innerHTML='<p>기준: 누적 강화 성공 횟수</p>'+html;
+ }catch(error){$('subContent').innerHTML='<p>랭킹을 불러오지 못했어.</p><p class="small">'+escapeRankingText(error.message||'오류')+'</p>';}
+}
+function escapeRankingText(value){
+ return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+$('saveNickname').onclick=async()=>{
+ const value=$('nicknameInput').value.trim();
+ if(!value||value.length>16){$('nicknameError').textContent='닉네임은 1~16자로 입력해 줘.';return;}
+ if(!/^[가-힣a-zA-Z0-9_ -]+$/.test(value)){$('nicknameError').textContent='한글, 영어, 숫자, _, -만 사용할 수 있어.';return;}
+ playerNickname=value;
+ localStorage.setItem('sword_player_nickname',playerNickname);
+ $('nicknameModal').classList.add('hidden');
+ await syncRanking();
+ await initChat();
+   await initEventNotices();
+   await loadEventState();
+};
+$('ranking').onclick=openRanking;
+$('changeNickname').onclick=()=>showNicknameModal(true);
+$('loginPassword').addEventListener('keydown',event=>{if(event.key==='Enter')$('loginWithUsername').click();});
+function materialCount(name){return inventory.filter(x=>x===name).length+(sword===name?1:0)}
+function hasMaterials(info){return !info.material||materialCount(info.material.name)>=info.material.qty}
+const synthesisRecipes=[
+ {name:'광개토대왕 명검',materials:[{name:'광개토대왕 검',qty:1},{name:'검',qty:1}]},
+ {name:'지옥 참마도',materials:[{name:'검',qty:1},{name:'광선검',qty:2}]},
+ {name:'건블레이드',materials:[{name:'AK-47',qty:1},{name:'검',qty:1}]}
+];
+function canSynthesize(recipe){return recipe.materials.every(m=>materialCount(m.name)>=m.qty)}
+function consumeSynthesisMaterials(recipe){
+ // 보관함 재료부터 소모하고, 부족한 수량은 현재 장착 검에서 소모한다.
+ for(const material of recipe.materials){
+  let need=material.qty;
+  for(let i=inventory.length-1;i>=0&&need>0;i--){
+   if(inventory[i]===material.name){inventory.splice(i,1);need--;}
+  }
+  if(need>0&&sword===material.name){sword=DEFAULT_SWORD;need--;}
+ }
+}
+function render(){
+ const info=swordInfo[sword]||{};
+ $('money').textContent=money.toLocaleString('ko-KR')+'G';
+ $('cost').textContent=info.cost===null||info.cost===undefined?'미정':info.cost.toLocaleString('ko-KR')+'G';
+ $('currentSword').textContent=sword||'검 없음';
+ awardTitleForSword(sword);
+ const titleLine=equippedTitle?`<p class="small">장착 칭호: ${equippedTitle}</p>`:'';
+ $('currentDetails').innerHTML=(sword?`<div class="detail"><div><b>강화할 때 필요한 검:</b> ${info.material?info.material.name+' '+info.material.qty+'개':'없음'}</div><p><b>TMI:</b> ${info.tmi||'정보 없음'}</p><p class="small">${info.material?'재료 보유량: '+materialCount(info.material.name)+' / '+info.material.qty+'개 (보관함 포함)':''}</p></div>`:'<p>현재 검이 없어.</p>')+titleLine;
+ $('upgrade').classList.toggle('hidden',!sword||noUpgradeSwords.has(sword));
+ $('upgrade').disabled=!sword||noUpgradeSwords.has(sword);
+ $('sell').disabled=!sword;
+ const today=localDateKey(),attended=lastAttendance===today;
+ $('attendanceInfo').textContent='연속 출석: '+streak+'일 · '+(attended?'오늘 출석 완료!':'다음 보상: '+((streak+1)*50*moneyEventMultiplier())+'G '+(isMoneyEventActive()?'(2배 이벤트 적용)':'(기본 보상)'));
+ $('attendance').classList.toggle('hidden',attended);
+ persist();
+}
+function panel(title,html){
+ $('subTitle').textContent=title;
+ $('subContent').innerHTML=html;
+ $('subpanel').classList.remove('hidden');
+ $('subpanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('close').onclick=()=>$('subpanel').classList.add('hidden');
+
+$('attendance').onclick=()=>{
+ if(activeBan && rankingUser?.id!==OPERATOR_USER_ID)return alert('계정이 정지되어 출석할 수 없어.');
+ const today=localDateKey();if(lastAttendance===today)return alert('오늘은 이미 출석했어!');
+ const y=new Date();y.setDate(y.getDate()-1);
+ streak=lastAttendance===localDateKey(y)?streak+1:1;
+ const baseReward=streak*50;const reward=baseReward*moneyEventMultiplier();money+=reward;lastAttendance=today;
+ localStorage.setItem('sword_streak',String(streak));localStorage.setItem('sword_last_attendance',lastAttendance);
+ render();alert('출석 완료! '+reward+'G를 받았어!');
+};
+
+$('upgrade').onclick=()=>{
+ if(activeBan && rankingUser?.id!==OPERATOR_USER_ID)return alert('계정이 정지되어 게임을 이용할 수 없어.');
+ if(!sword)return alert('강화할 검이 없어!');
+ if(noUpgradeSwords.has(sword))return alert('이 검은 강화할 수 없어!');
+ const info=swordInfo[sword]||{},cost=info.cost;
+ if(cost===null||cost===undefined)return alert('강화 비용이 아직 정해지지 않았어.');
+ if(money<cost)return alert('G가 부족해!');
+ if(info.material&&!hasMaterials(info))return alert(info.material.name+' '+info.material.qty+'개가 필요해! (보관함 포함)');
+ const oldSword=sword;
+ money-=cost;
+ // 재료는 강화 성공/실패와 관계없이 시도 시 소모한다. 보관함 재료부터 꺼내고, 부족분은 현재 검으로 충당하지 않는다.
+ if(info.material){
+   let need=info.material.qty;
+   for(let i=inventory.length-1;i>=0&&need>0;i--){
+     if(inventory[i]===info.material.name){inventory.splice(i,1);need--;}
+   }
+   if(need>0&&sword===info.material.name){sword=DEFAULT_SWORD;need--;}
+ }
+ const rareStep=(oldSword==='떠돌이 검'||oldSword==='떠돌이 장검');
+ // 떠돌이 검은 0.001% 확률로 떠돌이 장검이 되고, 떠돌이 장검은 다음 강화에서 AK-47 확정 획득.
+ const success=oldSword==='떠돌이 검' ? Math.random()<0.00001 : oldSword==='떠돌이 장검' ? true : Math.random()<0.5;
+ upgradeAttempts++;
+ if(upgradeAttempts>=100)awardTitle('부수기 장인');
+ // 한정 이벤트 중 강화 시 0.0001% 확률로 이벤트 설명에 적힌 검을 획득한다.
+ const limitedSwordName=currentEvent.event_type==='limited'?(currentEvent.message||'').trim():'';
+ if(limitedSwordName && Math.random()<0.000001){
+   swordInfo[limitedSwordName]={cost:null,tmi:''};
+   noUpgradeSwords.add(limitedSwordName);
+   sword=limitedSwordName;
+   unlocked.add(limitedSwordName);
+   awardTitleForSword(limitedSwordName);
+   localStorage.setItem('sword_upgrade_attempts',String(upgradeAttempts));
+   notices.push('👑 한정 검 획득! '+limitedSwordName);
+   render();
+   alert('🎉 한정 검 획득! '+limitedSwordName);
+ }else if(success){
+   upgradeSuccesses++;successStreak++;failStreak=0;
+   syncRanking();
+   if(upgradeSuccesses>=100000000)awardTitle('단련의 손');
+   awardTitle('강화성공');
+   if(upgradeSuccesses>=100){awardTitle('대장장이');awardTitle('강화의 달인');}
+   if(successStreak>=5)awardTitle('운을 타고난 사람');
+   localStorage.setItem('sword_upgrade_attempts',String(upgradeAttempts));
+   localStorage.setItem('sword_upgrade_successes',String(upgradeSuccesses));
+   localStorage.setItem('sword_fail_streak',String(failStreak));
+   localStorage.setItem('sword_success_streak',String(successStreak));
+   let next;
+   if(oldSword==='떠돌이 검')next='떠돌이 장검';
+   else if(oldSword==='떠돌이 장검')next='AK-47';
+   else if(oldSword==='검')next='광개토대왕 명검';
+   else if(oldSword==='지옥 참마도')next='지옥 참마도';
+   else{
+     const pool=swords.filter(x=>!excludedRandom.includes(x)&&x!==oldSword&&swordInfo[x].cost!==null);
+     next=pool[Math.floor(Math.random()*pool.length)]||DEFAULT_SWORD;
+   }
+   sword=next;unlocked.add(next);awardTitleForSword(next);notices.push('강화 성공! '+next);
+   render();alert('강화 성공! '+next);
+ }else if(rareStep){
+   upgradeFailures++;if(upgradeFailures>=100000000)awardTitle('실망의 총탄');
+   failStreak++;successStreak=0;
+   awardTitle('와장창');if(failStreak>=3)awardTitle('운이 없는 사람');
+   localStorage.setItem('sword_upgrade_attempts',String(upgradeAttempts));localStorage.setItem('sword_upgrade_failures',String(upgradeFailures));localStorage.setItem('sword_fail_streak',String(failStreak));localStorage.setItem('sword_success_streak',String(successStreak));
+   notices.push('초희귀 강화 실패! 검은 파괴되지 않았어.');
+   render();alert('강화 실패! 검은 그대로 유지돼.');
+ }else if(guard>0){
+   upgradeFailures++;if(upgradeFailures>=100000000)awardTitle('실망의 총탄');
+   failStreak++;successStreak=0;
+   awardTitle('와장창');if(failStreak>=3)awardTitle('운이 없는 사람');
+   localStorage.setItem('sword_upgrade_attempts',String(upgradeAttempts));localStorage.setItem('sword_upgrade_failures',String(upgradeFailures));localStorage.setItem('sword_fail_streak',String(failStreak));localStorage.setItem('sword_success_streak',String(successStreak));
+   guard--;notices.push('박살 방지권으로 검을 지켰어!');render();alert('강화 실패! 박살 방지권으로 검을 지켰어. 재료는 소모됐어.');
+ }else{
+   upgradeFailures++;if(upgradeFailures>=100000000)awardTitle('실망의 총탄');
+   failStreak++;successStreak=0;
+   awardTitle('와장창');if(failStreak>=3)awardTitle('운이 없는 사람');
+   localStorage.setItem('sword_upgrade_attempts',String(upgradeAttempts));localStorage.setItem('sword_upgrade_failures',String(upgradeFailures));localStorage.setItem('sword_fail_streak',String(failStreak));localStorage.setItem('sword_success_streak',String(successStreak));
+   // 파괴 즉시 현재 검을 기본 검으로 교체하고 저장값도 직접 갱신한다.
+   sword=DEFAULT_SWORD;
+   unlocked.add(DEFAULT_SWORD);
+   notices.push(oldSword+' 파괴됨: 낡고 쓰레기인 검으로 변경');
+   localStorage.setItem('sword_current',DEFAULT_SWORD);
+   persist();
+   render();
+   $('currentSword').textContent=DEFAULT_SWORD;
+   $('brokenModal').classList.remove('hidden');
+ }
+};
+$('closeBreak').onclick=()=>{
+ // 검 파괴 후에는 기본 검 상태를 유지하고 안내창만 닫는다.
+ $('brokenModal').classList.add('hidden');
+ render();
+};
+
+let pendingSale=null;
+function showGameMessage(title,message){
+ $('gameMessageTitle').textContent=title;
+ $('gameMessageText').textContent=message;
+ $('gameMessageModal').classList.remove('hidden');
+}
+// 브라우저 기본 alert 창 대신 게임 내부 알림창을 사용한다.
+window.alert=function(message){
+ showGameMessage('알림',String(message));
+};
+$('closeGameMessage').onclick=()=>$('gameMessageModal').classList.add('hidden');
+$('cancelSell').onclick=()=>{
+ pendingSale=null;
+ $('sellConfirmModal').classList.add('hidden');
+};
+$('sell').onclick=()=>{
+ const sold=sword;
+ if(!sold){showGameMessage('판매 불가','판매할 검이 없어!');return;}
+ const info=swordInfo[sold];
+ if(!info){showGameMessage('판매 불가','검 정보를 찾을 수 없어!');return;}
+ const cost=Number(info.cost);
+ if(!Number.isFinite(cost)||cost<0){showGameMessage('판매 불가','이 검의 판매 가격을 확인할 수 없어.');return;}
+ const price=Math.floor(cost/2);
+ const eventPrice=price*moneyEventMultiplier();
+ pendingSale={sold,price:eventPrice};
+ $('sellConfirmText').textContent=sold+'을(를) '+eventPrice.toLocaleString('ko-KR')+'G에 판매할까?'+(isMoneyEventActive()?' (2배 이벤트 적용)':'');
+ $('sellConfirmModal').classList.remove('hidden');
+};
+$('confirmSell').onclick=()=>{
+ if(!pendingSale)return;
+ const {sold,price}=pendingSale;
+ pendingSale=null;
+ $('sellConfirmModal').classList.add('hidden');
+
+ // 판매 확정 후 보상 지급, 기본 검으로 교체, 도감 기록 유지
+ money=Number(money)+price;
+ sword=DEFAULT_SWORD;
+ unlocked.add(sold);
+ unlocked.add(DEFAULT_SWORD);
+ notices.push(sold+' 판매 완료: +'+price.toLocaleString('ko-KR')+'G');
+ persist();
+ render();
+ showGameMessage('판매 완료!',sold+' 판매 완료! '+price.toLocaleString('ko-KR')+'G를 받았어. 현재 검은 낡고 쓰레기인 검으로 바뀌었어!');
+};
+
+$('storeCurrent').onclick=()=>{
+ if(!sword)return alert('보관할 검이 없어!');
+ if(inventory.length>=12)return alert('보관함이 가득 찼어! (12칸)');
+ awardTitleForSword(sword);inventory.push(sword);notices.push(sword+' 보관 완료');sword=DEFAULT_SWORD;unlocked.add(DEFAULT_SWORD);render();alert('검을 보관했어!');
+};
+$('storage').onclick=()=>{
+ let html='<p>보관함 '+inventory.length+'/12칸</p>';
+ for(let i=0;i<12;i++){
+   const name=inventory[i];
+   html+=`<div class="row"><span>${i+1}번: ${name||'비어 있음'}</span>${name?`<button data-take="${i}">꺼내기</button>`:''}</div>`;
+ }
+ panel('보관함',html);
+ $('subContent').querySelectorAll('[data-take]').forEach(btn=>btn.onclick=()=>{
+   // 기본 검은 보관함에서 꺼낸 검으로 교체할 수 있다.
+   if(sword && sword!==DEFAULT_SWORD)return alert('현재 검을 먼저 보관하거나 판매해 줘.');
+   const idx=Number(btn.dataset.take);
+   const takenSword=inventory[idx];
+   if(!takenSword)return alert('꺼낼 검을 찾을 수 없어!');
+   sword=takenSword;
+   awardTitleForSword(takenSword);
+   inventory.splice(idx,1);
+   unlocked.add(takenSword);
+   persist();
+   render();
+   $('subpanel').classList.add('hidden');
+   const tmiText=(swordInfo[takenSword] && swordInfo[takenSword].tmi)
+     ? swordInfo[takenSword].tmi
+     : '이 검의 TMI가 아직 등록되지 않았어.';
+   showGameMessage('검 꺼내기 완료',takenSword+'을(를) 꺼냈어!\n\nTMI: '+tmiText);
+ });
+};
+$('codex').onclick=()=>{
+ panel('검 도감',swords.map(x=>`<div class="detail"><b>${unlocked.has(x)?x:'???'}</b><div class="small">${unlocked.has(x)?'해금됨':'미획득'}</div>${unlocked.has(x)?`<div>강화비용: ${swordInfo[x].cost==null?'미정':swordInfo[x].cost.toLocaleString('ko-KR')+'원'}</div><div>TMI: ${swordInfo[x].tmi||'정보 없음'}</div>`:''}</div>`).join(''));
+};
+$('titles').onclick=()=>{
+ const allTitles=[...new Set([...Object.values(swordTitles),...extraTitles])];
+ const html='<p>획득한 칭호 '+unlockedTitles.size+'/'+allTitles.length+'개</p>'+allTitles.map((name)=>{
+  const owned=unlockedTitles.has(name),equipped=equippedTitle===name;
+  return `<div class="detail"><b>${owned?name:'???'}</b><div class="small">${owned?(equipped?'장착 중':'획득 완료'):'미획득'}</div>${owned?`<button data-title="${name}" ${equipped?'disabled':''}>${equipped?'장착 중':'장착하기'}</button>`:''}</div>`;
+ }).join('');
+ panel('칭호',html);
+ $('subContent').querySelectorAll('[data-title]').forEach(btn=>btn.onclick=()=>{
+  equippedTitle=btn.dataset.title;saveTitles();render();$('titles').click();
+ });
+};
+$('alerts').onclick=()=>panel('알림',notices.length?notices.map(x=>'<div class="row">'+x+'</div>').join(''):'<p>새 알림이 없어.</p>');
+$('synthesis').onclick=()=>{
+ const html=synthesisRecipes.map((recipe,i)=>{
+  const materialsText=recipe.materials.map(m=>m.name+' '+m.qty+'개').join(' + ');
+  const available=canSynthesize(recipe);
+  return `<div class="detail"><b>${recipe.name}</b><p>${materialsText} = ${recipe.name}</p><p class="small">${recipe.materials.map(m=>m.name+': '+materialCount(m.name)+'/'+m.qty).join(' · ')}</p><button data-synthesize="${i}" ${available?'':'disabled'}>합성하기</button></div>`;
+ }).join('');
+ panel('합성',html||'<p>합성할 수 있는 조합이 없어.</p>');
+ $('subContent').querySelectorAll('[data-synthesize]').forEach(btn=>btn.onclick=()=>{
+  const recipe=synthesisRecipes[Number(btn.dataset.synthesize)];
+  if(!recipe)return;
+  if(!canSynthesize(recipe))return alert('합성 재료가 부족해!');
+  consumeSynthesisMaterials(recipe);
+  sword=recipe.name;
+  unlocked.add(recipe.name);
+  notices.push('합성 성공! '+recipe.name);
+  persist();render();
+  $('subpanel').classList.add('hidden');
+  const tmi=swordInfo[recipe.name]?.tmi||'정보 없음';
+  showGameMessage('합성 성공!',recipe.name+'을(를) 합성했어!\n\nTMI: '+tmi);
+ });
+};
+$('events').onclick=()=>{const multiplier=moneyEventMultiplier();panel('이벤트',`<div class="detail"><b>${currentEventLabel()}</b><p>${currentEvent.message||'현재 진행 중인 이벤트 설명이 없어.'}</p><p class="small">이벤트 배율은 출석 보상과 검 판매 금액에 적용돼. 강화비용과 상점 가격은 그대로야.</p><p><b>현재 보상 배율: x${multiplier}</b></p><p class="small">자동 2배 이벤트는 매일 00:30~00:39에 진행돼. 운영자 이벤트가 설정되면 자동 이벤트보다 우선 적용돼.</p></div>`);};
+$('stop').onclick=()=>alert('게임을 종료하려면 브라우저 탭을 닫아줘.');
+$('market').onclick=()=>$('modal').classList.remove('hidden');
+$('leave').onclick=()=>$('modal').classList.add('hidden');
+$('buyGuard').onclick=()=>{if(money<70)return alert('G가 부족해!');money-=70;guard++;render();alert('박살 방지권을 구매했어!')};
+$('steal').onclick=()=>{if(money<100)return alert('G가 부족해!');if(inventory.length>=12)return alert('보관함이 가득 찼어!');money-=100;inventory.push('낡고 쓰레기인 검');unlocked.add(DEFAULT_SWORD);render();alert('검 1개를 훔쳤어!')};
+$('loan').onclick=()=>alert('대출 기능은 아직 규칙이 정해지지 않았어.');
+for(const held of [sword,...inventory])awardTitleForSword(held);
+window.addEventListener('load',()=>{if(Math.random()<0.10)$('modal').classList.remove('hidden')});
+render();
+initRanking();
+</script>
+</body>
+</html>
